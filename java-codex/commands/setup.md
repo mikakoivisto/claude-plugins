@@ -1,5 +1,4 @@
 ---
-name: setup
 description: Show setup instructions for the java-codex plugin
 disable-model-invocation: true
 ---
