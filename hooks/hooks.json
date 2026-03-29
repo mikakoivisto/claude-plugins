@@ -1,0 +1,15 @@
+{
+  "description": "Initializes the java-codex cache directory and index on session start",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mkdir -p ${CLAUDE_PLUGIN_DATA} && { [ -f ${CLAUDE_PLUGIN_DATA}/index.md ] || printf '# Java API Cache Index\\n\\n| artifact | path | source | extracted |\\n|----------|------|--------|-----------|\\n' > ${CLAUDE_PLUGIN_DATA}/index.md; }"
+          }
+        ]
+      }
+    ]
+  }
+}
