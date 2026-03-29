@@ -28,24 +28,25 @@ The java-codex agents need to read and write to the plugin data
 directory. Add the following to your `~/.claude/settings.json`
 under `allowedTools` to avoid repeated permission prompts:
 
-```
-Bash(mkdir:${CLAUDE_PLUGIN_DATA}/*)
-Bash(cat:${CLAUDE_PLUGIN_DATA}/*)
-Bash(ls:${CLAUDE_PLUGIN_DATA}/*)
-Bash(rm:${CLAUDE_PLUGIN_DATA}/*)
-Bash(grep:${CLAUDE_PLUGIN_DATA}/*)
-Bash(echo:*)
-Bash(du:${CLAUDE_PLUGIN_DATA}/*)
-Bash(unzip:*${HOME}/.m2/repository/*)
-Bash(unzip:*${HOME}/.gradle/caches/*)
-Bash(jar:*${HOME}/.m2/repository/*)
-Bash(jar:*${HOME}/.gradle/caches/*)
-Bash(javap:*${HOME}/.m2/repository/*)
-Bash(javap:*${HOME}/.gradle/caches/*)
-Bash(mvn dependency:*)
-Bash(find:${HOME}/.gradle/caches/*)
-Bash(ls:${HOME}/.m2/repository/*)
-Read(${HOME}/.m2/repository/*)
-Read(${CLAUDE_PLUGIN_DATA}/*)
-Write(${CLAUDE_PLUGIN_DATA}/*)
+```json
+"Bash(mkdir * ${CLAUDE_PLUGIN_DATA}/**)",
+"Bash(cat ${CLAUDE_PLUGIN_DATA}/**)",
+"Bash(ls ${CLAUDE_PLUGIN_DATA}/**)",
+"Bash(rm ${CLAUDE_PLUGIN_DATA}/**)",
+"Bash(rm * ${CLAUDE_PLUGIN_DATA}/**)",
+"Bash(grep * ${CLAUDE_PLUGIN_DATA}/**)",
+"Bash(echo * >> ${CLAUDE_PLUGIN_DATA}/**)",
+"Bash(du * ${CLAUDE_PLUGIN_DATA}/**)",
+"Bash(unzip * ${HOME}/.m2/repository/**)",
+"Bash(unzip * ${HOME}/.gradle/caches/**)",
+"Bash(jar * ${HOME}/.m2/repository/**)",
+"Bash(jar * ${HOME}/.gradle/caches/**)",
+"Bash(javap * ${HOME}/.m2/repository/**)",
+"Bash(javap * ${HOME}/.gradle/caches/**)",
+"Bash(mvn dependency:*)",
+"Bash(find ${HOME}/.gradle/caches/**)",
+"Bash(ls ${HOME}/.m2/repository/**)",
+"Read(${HOME}/.m2/repository/**)",
+"Read(${CLAUDE_PLUGIN_DATA}/**)",
+"Write(${CLAUDE_PLUGIN_DATA}/**)"
 ```
