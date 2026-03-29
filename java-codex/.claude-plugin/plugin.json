@@ -1,7 +1,7 @@
 {
   "name": "java-codex",
   "description": "Gives Claude fast, token-efficient access to any Maven/Gradle library API. Extracts the public API surface once into per-class Markdown summaries, cached permanently across sessions and projects.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "Mika Koivisto"
   }
