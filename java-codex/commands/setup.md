@@ -21,3 +21,28 @@ go through java-api-researcher.
 
 This tells Claude to use the java-codex cache instead of
 downloading and unzipping source JARs on every session.
+
+## Permissions
+
+The java-codex agents need to read and write to the plugin data
+directory. Add the following to your `~/.claude/settings.json`
+under `allowedTools` to avoid repeated permission prompts:
+
+```
+Bash(mkdir:${CLAUDE_PLUGIN_DATA}/*)
+Bash(cat:${CLAUDE_PLUGIN_DATA}/*)
+Bash(ls:${CLAUDE_PLUGIN_DATA}/*)
+Bash(rm:${CLAUDE_PLUGIN_DATA}/*)
+Bash(grep:${CLAUDE_PLUGIN_DATA}/*)
+Bash(echo:*)
+Bash(du:${CLAUDE_PLUGIN_DATA}/*)
+Bash(unzip:*)
+Bash(jar:*)
+Bash(javap:*)
+Bash(mvn dependency:*)
+Bash(find:${HOME}/.gradle/caches/*)
+Bash(ls:${HOME}/.m2/repository/*)
+Read(${HOME}/.m2/repository/*)
+Read(${CLAUDE_PLUGIN_DATA}/*)
+Write(${CLAUDE_PLUGIN_DATA}/*)
+```
