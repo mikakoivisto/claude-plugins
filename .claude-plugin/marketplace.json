@@ -1,0 +1,29 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "mikakoivisto",
+  "description": "Claude Code plugins by Mika Koivisto",
+  "owner": {
+    "name": "Mika Koivisto",
+    "url": "https://github.com/mikakoivisto"
+  },
+  "plugins": [
+    {
+      "name": "java-codex",
+      "source": "./java-codex",
+      "description": "Gives Claude fast, token-efficient access to any Maven/Gradle library API. Extracts the public API surface once into per-class Markdown summaries, cached permanently across sessions and projects.",
+      "version": "0.1.0",
+      "category": "development",
+      "homepage": "https://github.com/mikakoivisto/claude-plugins",
+      "author": {
+        "name": "Mika Koivisto"
+      },
+      "tags": [
+        "java",
+        "maven",
+        "gradle",
+        "api-docs",
+        "cache"
+      ]
+    }
+  ]
+}
