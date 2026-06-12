@@ -5,6 +5,12 @@ disable-model-invocation: true
 
 # java-codex setup
 
+As of v0.1.4 the plugin ships a `java-api-lookup` skill that makes
+Claude reach for the cache on its own — no CLAUDE.md edit is required
+for autonomous use. The block below is now **optional reinforcement**;
+add it if you want to state the policy explicitly or scope it to a
+single project.
+
 Add the following block to your CLAUDE.md (project-level or global `~/.claude/CLAUDE.md`):
 
 ```markdown

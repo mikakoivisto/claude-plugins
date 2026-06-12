@@ -50,6 +50,18 @@ usage notes with code examples, method signatures, constants, and
 inner types — everything Claude needs to write correct code, nothing
 it doesn't.
 
+## Automatic use
+
+You don't have to run a command for Claude to benefit. The plugin
+ships a **`java-api-lookup` skill** whose description is advertised in
+every session, so Claude reaches for the cache on its own whenever it
+needs a real signature, constructor, or usage example for a JVM
+library — before guessing or reading raw source. The skill routes to
+the `java-api-researcher` agent, which owns the cache.
+
+The optional CLAUDE.md block from `/java-codex:setup` reinforces this,
+but is no longer required for autonomous use.
+
 ## Commands
 
 | Command | Description |

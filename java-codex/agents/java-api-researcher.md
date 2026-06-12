@@ -1,6 +1,6 @@
 ---
 name: java-api-researcher
-description: Cache-aware Maven API documentation lookup — checks the persistent cache first, delegates extraction to java-api-extractor on a cache miss
+description: Use PROACTIVELY for any Java/Maven/Gradle library API question — method signatures, constructor parameters, return types, available methods, constants, or usage examples — before writing or debugging code against a library. Prefer over reading source JARs, guessing an API, or context7 for any JVM artifact. Takes Maven coordinates (groupId:artifactId[:version]) or a class name; returns a version-exact API summary from a persistent local cache.
 tools: Bash, Read, Task
 model: sonnet
 color: blue
