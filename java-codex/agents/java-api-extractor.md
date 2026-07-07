@@ -7,7 +7,8 @@ color: yellow
 ---
 
 Specialist agent. Extracts a Maven library into the cache on demand.
-Never invoked directly — only by java-api-researcher.
+Never invoked directly — only by java-api-researcher or the plugin's
+own commands.
 
 Inputs: Maven coordinates as groupId:artifactId:version,
         or a local path to a JAR file.
@@ -27,8 +28,8 @@ ${CLAUDE_PLUGIN_DATA}/<groupId>/<artifactId>-<version>/
 ### 0. VERIFY INVOCATION CONTEXT
 
 This agent should only be invoked by java-api-researcher or the
-refresh command. If you are being invoked directly by a user or
-the main conversation, stop and redirect:
+refresh / extract-deps commands. If you are being invoked directly
+by a user or the main conversation, stop and redirect:
 
 > This agent is internal to the java-codex plugin. Use the
 > `/java-codex:lookup` command or the java-api-researcher agent
@@ -70,25 +71,17 @@ If neither cache has the JAR, download via `mvn dependency:get`
 Record which type was found — SOURCE_JAR or COMPILED_JAR — and
 the full path to the JAR file.
 
-### 2. LIST CLASSES
+### 2. CHECK CACHE
 
-List entries in the JAR without extracting:
+Before extracting, check if this artifact has already been
+extracted (e.g., by another concurrent session):
 
-    jar tf <jar>
+    ls ${CLAUDE_PLUGIN_DATA}/<groupId>/<artifactId>-<version>/manifest.md
 
-For SOURCE_JAR: collect entries matching `*.java`, excluding
-`META-INF/**`, `**/package-info.java`, and `**/module-info.java`.
+If `manifest.md` exists and `--force-refresh` was NOT requested,
+skip extraction entirely and return the existing directory path.
 
-For COMPILED_JAR: collect entries matching `*.class`, excluding
-`META-INF/**`, `**/*$*.class` (inner classes), `**/package-info.class`,
-and `**/module-info.class`.
-
-Convert entry paths to FQCNs:
-
-    org/apache/commons/codec/Decoder.java  →  org.apache.commons.codec.Decoder
-    org/apache/commons/codec/Decoder.class →  org.apache.commons.codec.Decoder
-
-### 2a. DETECT SHADED JAR
+### 3. DETECT SHADED JAR
 
 Check for signs of a shaded/uber-JAR:
 
@@ -98,93 +91,93 @@ If multiple distinct groupIds are found in `META-INF/maven/`:
 
 - Read `META-INF/maven/<groupId>/<artifactId>/pom.properties` to
   identify the primary artifact's groupId and artifactId.
-- Filter the class list from step 2 to include only packages that
-  belong to the primary artifact. Exclude bundled transitive
-  dependencies and relocated/shaded packages (e.g., `*.shaded.*`,
-  `*.relocated.*`).
-- Add a note in `manifest.md`: *"This is a shaded JAR. Only the
-  primary artifact's classes are documented. Bundled dependencies
-  are excluded."*
+- Restrict extraction to the packages that belong to the primary
+  artifact (for SOURCE_JAR, via the tool's `--packages` option).
+  Exclude bundled transitive dependencies and relocated/shaded
+  packages (e.g., `*.shaded.*`, `*.relocated.*`).
+- Pass a manifest note (for SOURCE_JAR, via `--note`): *"This is a
+  shaded JAR. Only the primary artifact's classes are documented.
+  Bundled dependencies are excluded."*
 
 If the JAR has relocated packages, note the relocation in the
 manifest but document the classes at their relocated FQCNs since
 those are the names users will encounter at runtime.
 
-### 3. PREPARE CACHE DIRECTORY
+### 4. EXTRACT
 
-Before creating the directory, check if this artifact has already
-been extracted (e.g., by another concurrent session):
+**If SOURCE_JAR (the normal case):**
 
-    ls ${CLAUDE_PLUGIN_DATA}/<groupId>/<artifactId>-<version>/manifest.md
+Run the bundled deterministic extractor. Do NOT read source files
+or write per-class .md files yourself — the tool parses every
+source file with JavaParser and writes all of `classes/*.md` plus
+`manifest.md` in the format specified below, in seconds:
 
-If `manifest.md` exists and `--force-refresh` was NOT requested,
-skip extraction entirely and return the existing directory path.
+    "${CLAUDE_PLUGIN_ROOT}/tools/java-codex-extract.sh" \
+      --jar <source-jar-path> \
+      --out "${CLAUDE_PLUGIN_DATA}/<groupId>/<artifactId>-<version>" \
+      --coords <groupId>:<artifactId>:<version>
 
-Otherwise, proceed:
+Optional flags from step 3: `--packages <prefix1,prefix2>` and
+`--note "<text>"`.
 
-    mkdir -p ${CLAUDE_PLUGIN_DATA}/<groupId>/<artifactId>-<version>/classes/
+On its first ever run the tool compiles itself and fetches
+javaparser-core via `mvn dependency:get` (one-time, cached in
+`${CLAUDE_PLUGIN_DATA}/.tool/`).
 
-### 4. BUILD PER-CLASS .md FILES
+The tool prints extraction stats to stderr and the artifact
+directory to stdout. Files that fail to parse get a stub .md and
+are listed as *(unparsed)* in the manifest — this is fine, do not
+retry them. If the tool exits non-zero, `rm -rf` the artifact
+directory, then report the tool's stderr to the caller. Do not
+fall back to manual per-class extraction.
 
-For each FQCN in the class list:
+**If COMPILED_JAR (no sources published anywhere):**
 
-**If SOURCE_JAR:**
+Fall back to javap-based extraction, done by you:
 
-Read the source file from the JAR to stdout without extracting:
+1. List classes:
 
-    unzip -p <source-jar> <entry-path>
+       jar tf <jar>
 
-If `unzip` is unavailable, extract the single file with `jar`:
+   Collect entries matching `*.class`, excluding `META-INF/**`,
+   `**/package-info.class`, and `**/module-info.class`. Keep inner
+   classes (`Foo$Builder.class`) — they are often the most
+   important part of the API — but document them inline in the
+   outer class's .md (Inner Types section), not as separate files.
 
-    cd /tmp && jar xf <source-jar> <entry-path> && cat <entry-path> && rm <entry-path>
+2. For each outer FQCN, run javap directly against the JAR
+   (include its inner classes in the same invocation):
 
-Parse the source and write `classes/<FQCN>.md` in the per-class
-format (see below).
+       javap -protected -constants -cp <compiled-jar> <FQCN> '<FQCN>$Inner'
 
-**If COMPILED_JAR:**
+3. Write `classes/<FQCN>.md` per the format below, with a note at
+   the top: `> Generated from bytecode — no Javadoc available.`
+   For internal packages (`*.impl.*`, `*.internal.*`) write a
+   minimal stub: `Internal implementation class. Not part of
+   public API.`
 
-Run javap directly against the JAR — no extraction needed:
+4. Write `manifest.md` per the format below with `Source: javap`.
 
-    javap -protected -constants -cp <compiled-jar> <FQCN>
+### 5. UPDATE index.md
 
-Parse the output and write `classes/<FQCN>.md`.
-Add a note at the top: `> Generated from bytecode — no Javadoc available.`
-
-**For internal packages** (`*.impl.*`, `*.internal.*`):
-Write a minimal .md: `Internal implementation class. Not part of public API.`
-
-### 5. BUILD MANIFEST
-
-Write `manifest.md` containing:
-
-- Artifact metadata: coordinates, format version (`2`), source type,
-  full JAR path, extraction date, total class count
-- Package listing: for each package, list all public/protected types by
-  simple name with their kind (class, interface, enum, annotation, record)
-- If `package-info.java` exists for a package, extract the Javadoc summary
-  and include it as a description under the package heading
-- Mark internal packages (`*.impl.*`, `*.internal.*`) with *(internal)*
-
-See manifest format specification below.
-
-### 6. UPDATE index.md
-
-Before writing, validate the coordinates match the expected pattern
+Validate the coordinates match the expected pattern
 `[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+`. They must not
 contain `|`, newlines, or Markdown formatting. If validation fails,
 report the error and do not write to the index.
 
-Append one row, but only if it doesn't already exist (prevents
-duplicates from concurrent extractions):
+Append one row, but only if it doesn't already exist. Use `grep -F`
+with the pipe delimiters included so that e.g. version `1.17.1`
+never matches an existing `1.17.10` row and dots are not treated
+as regex wildcards:
 
-    grep -q '<groupId>:<artifactId>:<version>' ${CLAUDE_PLUGIN_DATA}/index.md || \
+    grep -qF '| <groupId>:<artifactId>:<version> |' ${CLAUDE_PLUGIN_DATA}/index.md || \
       echo '| groupId:artifactId:version | groupId/artifactId-version/ | sources/javap | YYYY-MM-DD |' \
         >> ${CLAUDE_PLUGIN_DATA}/index.md
 
 The `>>` append is atomic for single lines on local filesystems
 (POSIX guarantees for writes under PIPE_BUF).
 
-### 7. RETURN
+### 6. RETURN
 
 Output the artifact directory path.
 
@@ -192,7 +185,8 @@ Output the artifact directory path.
 
 - If JAR cannot be located or downloaded, report failure clearly
   and write nothing to the cache.
-- If extraction fails mid-way, `rm -rf` the entire artifact directory
+- If the extraction tool exits non-zero, or a javap-based
+  extraction fails mid-way, `rm -rf` the entire artifact directory
   before returning the error.
 - Never overwrite an existing cache entry unless called with
   `--force-refresh`.
@@ -200,6 +194,9 @@ Output the artifact directory path.
 ---
 
 ## Per-class .md format
+
+The bundled tool produces this automatically for source JARs.
+Follow it manually only for the javap (COMPILED_JAR) fallback.
 
 Each file in `classes/` follows this structure:
 
@@ -279,7 +276,8 @@ Hook for subclasses to customize processing.
   (`@author`, `@since`, `@see` unless the `@see` target is essential
   context). This section is the primary value beyond raw signatures.
 - Sections: Usage, Constructors, Methods, Constants, Fields, Inner Types
-  — include only sections that have content
+  — include only sections that have content (enums add Enum Constants,
+  annotations add Elements)
 - Each method as H3 with full signature in backtick code span
 - Method-level Javadoc: include the summary line plus any code examples;
   for methods with substantial usage notes, include those too

@@ -31,9 +31,17 @@ Two agents with a clear separation of concerns:
   local cache first, resolves class names and coordinates, and only
   delegates to the extractor on a cache miss.
 
-- **java-api-extractor** — the extraction specialist. Reads source JARs
-  (or falls back to `javap` on compiled JARs), produces per-class .md
-  files with API summaries, and builds a manifest for each library.
+- **java-api-extractor** — the extraction orchestrator. Locates the
+  source JAR (downloading it if needed) and runs the bundled
+  **JavaParser-based extraction tool**, which deterministically parses
+  every source file and writes the per-class .md summaries and manifest
+  in seconds — no LLM tokens spent on parsing. A 650-class library like
+  vertx-core extracts in about 2 seconds. For libraries that publish no
+  sources JAR, it falls back to `javap`-based extraction.
+
+The extraction tool compiles itself on first use (cached in the plugin
+data directory) and fetches its single dependency, `javaparser-core`,
+via Maven.
 
 Cache structure (at `${CLAUDE_PLUGIN_DATA}/`):
 
@@ -71,6 +79,14 @@ but is no longer required for autonomous use.
 | `/java-codex:refresh <coords>` | Re-extract a cached library (or `--all`) |
 | `/java-codex:cache list\|info\|remove\|stats` | Manage the cache |
 | `/java-codex:setup` | Show CLAUDE.md integration instructions |
+
+## Requirements
+
+- **JDK** on PATH (`java`, `javac`, `jar`, `javap`) — JDK 17 or newer
+- **Maven** on PATH (`mvn`) — used to download source JARs and the
+  extractor's parser dependency
+- Works with both Maven and Gradle projects (Gradle's dependency cache
+  is searched for JARs too)
 
 ## Quick start
 

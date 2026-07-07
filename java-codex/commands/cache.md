@@ -38,11 +38,14 @@ Remove a cached artifact:
 2. Determine the artifact directory path from the index row.
 3. Remove the artifact directory:
    `rm -rf ${CLAUDE_PLUGIN_DATA}/<path>`
-4. Rewrite `index.md` without the removed row. Write to a temp
-   file first, then replace:
+4. Rewrite `index.md` without the removed row. Use `grep -vF` with
+   the pipe delimiters included so that e.g. removing `1.17.1` never
+   also removes a `1.17.10` row and dots are not treated as regex
+   wildcards. Write to a unique temp file first, then replace:
    ```
-   grep -v '<coordinates>' ${CLAUDE_PLUGIN_DATA}/index.md > /tmp/java-codex-index-tmp.md
-   mv /tmp/java-codex-index-tmp.md ${CLAUDE_PLUGIN_DATA}/index.md
+   tmp=$(mktemp)
+   grep -vF '| <groupId>:<artifactId>:<version> |' ${CLAUDE_PLUGIN_DATA}/index.md > "$tmp" && \
+     mv "$tmp" ${CLAUDE_PLUGIN_DATA}/index.md
    ```
 5. Report what was removed.
 

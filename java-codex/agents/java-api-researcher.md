@@ -81,9 +81,13 @@ If the caller needs implementation source code:
 
       unzip -p <source-jar> <entry-path>
 
-  If `unzip` is unavailable:
+  If `unzip` is unavailable, extract into a unique temp directory
+  (avoids collisions between concurrent sessions and leftover
+  directory skeletons), using the absolute JAR path:
 
-      cd /tmp && jar xf <source-jar> <entry-path> && cat <entry-path> && rm <entry-path>
+      tmp=$(mktemp -d)
+      (cd "$tmp" && jar xf <absolute-source-jar-path> <entry-path> && cat <entry-path>)
+      rm -rf "$tmp"
 
 - Return the source content.
 

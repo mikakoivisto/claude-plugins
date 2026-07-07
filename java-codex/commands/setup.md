@@ -35,6 +35,7 @@ directory. Add the following to your `~/.claude/settings.json`
 under `allowedTools` to avoid repeated permission prompts:
 
 ```json
+"Bash(${CLAUDE_PLUGIN_ROOT}/tools/java-codex-extract.sh *)",
 "Bash(mkdir * ${CLAUDE_PLUGIN_DATA}/**)",
 "Bash(cat ${CLAUDE_PLUGIN_DATA}/**)",
 "Bash(ls ${CLAUDE_PLUGIN_DATA}/**)",
